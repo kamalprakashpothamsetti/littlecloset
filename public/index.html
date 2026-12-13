@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little Closet — Baby Wardrobe</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🧸</div>
+        <div>
+          <h1>Little Closet</h1>
+          <p class="subtitle">Baby's Wardrobe — All outfits in one place</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="syncBtn" class="btn btn-secondary" type="button" title="Scan clothes folder for newly added photos">
+          ↻ Sync Folder
+        </button>
+        <button id="openAddBtn" class="btn btn-primary" type="button">
+          + Add Clothes
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Summary Stats -->
+    <section class="stats-row" aria-label="Wardrobe Summary">
+      <div class="stat-card">
+        <span class="stat-label">Total Items</span>
+        <strong id="statTotal" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">In Wardrobe</span>
+        <strong id="statReady" class="stat-value stat-sage">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">In Laundry</span>
+        <strong id="statLaundry" class="stat-value stat-amber">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Favorites</span>
+        <strong id="statFavs" class="stat-value stat-rose">0</strong>
+      </div>
+    </section>
+
+    <!-- Age Group Tabs -->
+    <section class="controls-panel">
+      <div id="ageTabs" class="age-tabs" role="tablist" aria-label="Filter by baby age">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div id="styleTabs" class="style-tabs" role="tablist" aria-label="Filter by wear style">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="searchInput" type="search" placeholder="Search by name, color, category, or notes..."
+            aria-label="Search clothes" />
+        </div>
+
+        <select id="categoryFilter" aria-label="Filter by category">
+          <option value="all">All Types</option>
+          <option value="Outfit">Outfit</option>
+          <option value="Onesie / Bodysuit">Onesie / Bodysuit</option>
+          <option value="Romper">Romper</option>
+          <option value="Dress">Dress</option>
+          <option value="Top / Tee">Top / Tee</option>
+          <option value="Bottoms">Bottoms</option>
+          <option value="Sleepwear">Sleepwear</option>
+          <option value="Outerwear">Outerwear</option>
+          <option value="Accessories">Accessories</option>
+        </select>
+
+        <select id="colorFilter" aria-label="Filter by color">
+          <option value="all">All Colors</option>
+        </select>
+
+        <select id="statusFilter" aria-label="Filter by status">
+          <option value="all">All Status</option>
+          <option value="In Wardrobe">In Wardrobe</option>
+          <option value="In Laundry">In Laundry</option>
+          <option value="Outgrown">Outgrown</option>
+        </select>
+
+        <button id="favFilterBtn" class="btn btn-chip" type="button" aria-pressed="false">
+          ♥ Favorites Only
+        </button>
+      </div>
+    </section>
+
+    <!-- Wardrobe Grid -->
+    <section aria-label="Clothing Items">
+      <div id="resultsMeta" class="results-meta"></div>
+      <div id="wardrobeGrid" class="wardrobe-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">👕</div>
+        <h2>No clothes match this filter</h2>
+        <p>Try clearing your filters or add a new outfit to your baby's wardrobe.</p>
+        <button id="emptyAddBtn" class="btn btn-primary" type="button">+ Add Clothes</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add New Clothes Modal -->
+  <div id="addModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-card modal-add">
+      <div class="modal-header">
+        <h2 id="addModalTitle">Add New Clothes</h2>
+        <button class="icon-close" type="button" data-close="addModal" aria-label="Close">✕</button>
+      </div>
+
+      <form id="addForm" class="modal-body">
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input id="photoInput" type="file" accept="image/*" required hidden />
+          <div id="dropzonePlaceholder" class="dropzone-placeholder">
+            <span class="dropzone-icon">📸</span>
+            <p><strong>Click to choose a photo</strong> or drag &amp; drop here</p>
+            <small>Supports JPEG, PNG, WebP</small>
+          </div>
+          <img id="addPreview" class="dropzone-preview hidden" alt="Selected outfit preview" />
+        </div>
+
+        <div id="addRotateControls" class="rotate-controls hidden">
+          <button id="addRotateLeftBtn" type="button" class="btn btn-secondary btn-sm">↺ Rotate Left</button>
+          <button id="addRotateRightBtn" type="button" class="btn btn-secondary btn-sm">↻ Rotate Right</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Item Name</span>
+            <input id="addName" type="text" placeholder="e.g. Yellow Bear Romper" />
+          </label>
+
+          <label class="field">
+            <span>Age / Size</span>
+            <select id="addAge">
+              <option value="0-3">0-3 Months</option>
+              <option value="3-6">3-6 Months</option>
+              <option value="6-12">6-12 Months</option>
+              <option value="12-18">12-18 Months</option>
+              <option value="18-24">18-24 Months</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Category</span>
+            <select id="addCategory">
+              <option value="Outfit">Outfit</option>
+              <option value="Onesie / Bodysuit">Onesie / Bodysuit</option>
+              <option value="Romper">Romper</option>
+              <option value="Dress">Dress</option>
+              <option value="Top / Tee">Top / Tee</option>
+              <option value="Bottoms">Bottoms</option>
+              <option value="Sleepwear">Sleepwear</option>
+              <option value="Outerwear">Outerwear</option>
+              <option value="Accessories">Accessories</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Wear Style</span>
+            <select id="addWearStyle">
+              <option value="Comfort Wear">Comfort Wear</option>
+              <option value="Sleep Wear">Sleep Wear</option>
+              <option value="Stylish Wear">Stylish Wear (Going Out)</option>
+              <option value="Ethnic Wear">Ethnic Wear</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Color</span>
+            <input id="addColor" type="text" placeholder="e.g. Mint, Cream, Pastel Blue" />
+          </label>
+
+          <label class="field">
+            <span>Season</span>
+            <select id="addSeason">
+              <option value="All Season">All Season</option>
+              <option value="Summer">Summer</option>
+              <option value="Winter">Winter</option>
+              <option value="Spring / Fall">Spring / Fall</option>
+              <option value="Festive / Party">Festive / Party</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Status</span>
+            <select id="addStatus">
+              <option value="In Wardrobe">In Wardrobe</option>
+              <option value="In Laundry">In Laundry</option>
+              <option value="Outgrown">Outgrown</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Notes (optional)</span>
+          <textarea id="addNotes" rows="2" placeholder="Brand, gift from grandma, soft cotton..."></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="addModal">Cancel</button>
+          <button id="addSubmitBtn" type="submit" class="btn btn-primary">Save to Wardrobe</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View & Edit Item Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="detailModalTitle">
+    <div class="modal-card modal-detail">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">Outfit Details</h2>
+        <button class="icon-close" type="button" data-close="detailModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="detail-layout">
+        <div class="detail-media-col">
+          <div class="detail-image-wrap">
+            <img id="detailImage" src="" alt="Baby outfit" />
+          </div>
+          <div class="rotate-controls">
+            <button id="detailRotateLeftBtn" type="button" class="btn btn-secondary btn-sm">↺ Rotate Left</button>
+            <button id="detailRotateRightBtn" type="button" class="btn btn-secondary btn-sm">↻ Rotate Right</button>
+          </div>
+        </div>
+
+        <form id="editForm" class="detail-form">
+          <input id="editId" type="hidden" />
+
+          <label class="field">
+            <span>Item Name</span>
+            <input id="editName" type="text" required />
+          </label>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Age / Size</span>
+              <select id="editAge">
+                <option value="0-3">0-3 Months</option>
+                <option value="3-6">3-6 Months</option>
+                <option value="6-12">6-12 Months</option>
+                <option value="12-18">12-18 Months</option>
+                <option value="18-24">18-24 Months</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Category</span>
+              <select id="editCategory">
+                <option value="Outfit">Outfit</option>
+                <option value="Onesie / Bodysuit">Onesie / Bodysuit</option>
+                <option value="Romper">Romper</option>
+                <option value="Dress">Dress</option>
+                <option value="Top / Tee">Top / Tee</option>
+                <option value="Bottoms">Bottoms</option>
+                <option value="Sleepwear">Sleepwear</option>
+                <option value="Outerwear">Outerwear</option>
+                <option value="Accessories">Accessories</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Wear Style</span>
+              <select id="editWearStyle">
+                <option value="Comfort Wear">Comfort Wear</option>
+                <option value="Sleep Wear">Sleep Wear</option>
+                <option value="Stylish Wear">Stylish Wear (Going Out)</option>
+                <option value="Ethnic Wear">Ethnic Wear</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Color</span>
+              <input id="editColor" type="text" placeholder="e.g. Cream, Pink" />
+            </label>
+
+            <label class="field">
+              <span>Season</span>
+              <select id="editSeason">
+                <option value="All Season">All Season</option>
+                <option value="Summer">Summer</option>
+                <option value="Winter">Winter</option>
+                <option value="Spring / Fall">Spring / Fall</option>
+                <option value="Festive / Party">Festive / Party</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Status</span>
+              <select id="editStatus">
+                <option value="In Wardrobe">In Wardrobe</option>
+                <option value="In Laundry">In Laundry</option>
+                <option value="Outgrown">Outgrown</option>
+              </select>
+            </label>
+
+            <label class="field checkbox-field">
+              <span>Favorite</span>
+              <label class="toggle-row">
+                <input id="editFavorite" type="checkbox" />
+                <span>Mark as favorite ♥</span>
+              </label>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Notes</span>
+            <textarea id="editNotes" rows="3" placeholder="Add notes about fit, fabric, or occasion..."></textarea>
+          </label>
+
+          <div class="modal-footer modal-footer-split">
+            <button id="deleteItemBtn" type="button" class="btn btn-danger">Delete</button>
+            <div class="footer-right">
+              <button type="button" class="btn btn-secondary" data-close="detailModal">Close</button>
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+
+</html>
